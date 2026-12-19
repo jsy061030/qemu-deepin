@@ -61,7 +61,33 @@ public static class QemuFg {
     $serialLog = "$dF/logs/launcher-serial.log"
     Remove-Item (Join-Path $LogDir 'launcher-serial.log') -Force -ErrorAction SilentlyContinue
 
+    # Default boot target (fallback): files extracted earlier. Prefer the on-the-fly ext4 extractor
+    # (deepin-boot.exe), which reads the current default entry from /boot/grub/grub.cfg and caches
+    # the matching kernel/initrd under boot-cache/, so Deepin kernel updates are picked up automatically.
+    $bootKernel = "$dF/boot/vmlinuz-6.18.63-amd64-desktop-rolling"
+    $bootInitrd = "$dF/boot/initrd.img-6.18.63-amd64-desktop-rolling"
     $append = 'root=UUID=0b3a1219-8e8e-437d-b941-9be24b01450d ostree=auto locales=zh_CN.UTF-8 rng_core.default_quality=1000 efi-pstore.pstore_disable=N loglevel=4 console=ttyS0,115200'
+    $bootSource = 'fallback'
+
+    $extractor = Join-Path $Dir 'deepin-boot.exe'
+    if (Test-Path -LiteralPath $extractor) {
+        try {
+            $lines = & $extractor 2>$null
+            if ($LASTEXITCODE -eq 0) {
+                $kv = @{}
+                foreach ($l in $lines) {
+                    if ($l -match '^([A-Z]+)=(.*)$') { $kv[$Matches[1]] = $Matches[2] }
+                }
+                if ($kv.ContainsKey('KERNEL') -and $kv.ContainsKey('INITRD') -and $kv.ContainsKey('APPEND') -and
+                    (Test-Path -LiteralPath $kv['KERNEL']) -and (Test-Path -LiteralPath $kv['INITRD'])) {
+                    $bootKernel = ($kv['KERNEL'] -replace '\\', '/')
+                    $bootInitrd = ($kv['INITRD'] -replace '\\', '/')
+                    $append = $kv['APPEND']
+                    $bootSource = 'ext4-auto'
+                }
+            }
+        } catch {}
+    }
 
     $qemuArgs = @(
         '-accel', 'whpx'
@@ -80,8 +106,8 @@ public static class QemuFg {
         '-chardev', 'socket,id=ser1,host=127.0.0.1,port=5517,server=on,wait=off'
         '-serial', 'chardev:ser1'
         '-qmp', 'tcp:127.0.0.1:4444,server=on,wait=off'
-        '-kernel', "$dF/boot/vmlinuz-6.18.63-amd64-desktop-rolling"
-        '-initrd', "$dF/boot/initrd.img-6.18.63-amd64-desktop-rolling"
+        '-kernel', $bootKernel
+        '-initrd', $bootInitrd
         '-append', "`"$append`""
         '-drive', "file=$dF/overlay.qcow2,format=qcow2,if=virtio,cache=unsafe"
         '-netdev', 'user,id=n0', '-device', 'virtio-net-pci,netdev=n0'
@@ -102,7 +128,7 @@ public static class QemuFg {
     # Same host tuning as tune-qemu.ps1: disable EcoQoS execution-speed throttling, AboveNormal priority.
     try { & (Join-Path $Dir 'tune-qemu.ps1') -ProcessId $proc.Id | Out-File -Append -Encoding utf8 (Join-Path $LogDir 'launcher.log') } catch {}
 
-    Add-Content -Path (Join-Path $LogDir 'launcher.log') -Encoding utf8 -Value ("{0} started QEMU pid={1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $proc.Id)
+    Add-Content -Path (Join-Path $LogDir 'launcher.log') -Encoding utf8 -Value ("{0} started QEMU pid={1} boot={2} kernel={3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $proc.Id, $bootSource, (Split-Path $bootKernel -Leaf))
     exit 0
 } catch {
     Show-Error $_.Exception.Message
