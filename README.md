@@ -68,12 +68,11 @@ rustc -O -o deepin-qemu.exe  launcher.rs      # 旧版直接启动器（保留�
 |---|---|
 | `deepin-webui.exe` / `webui.rs` / `webui.html` | **WebUI 主程序**：本地 HTTP 服务、分区列表、VM 启动/停止、系统托盘 |
 | `deepin-boot.exe` / `boot-extract.rs` | 只读 ext4 解析器：按分区 `grub.cfg` 自动提取内核/initrd |
-| `boot-cache/` | 自动提取的内核/initrd 缓存（`.meta` 记录分区/inode 元数据，运行时生成） |
+| `boot-cache/` | 自动提取的内核/initrd 缓存（`.meta` 记录分区/inode 元数据，运行时生成；旧版 `start-deepin.ps1` 的回退也使用这里） |
 | `overlay*.qcow2` | VM 可写层（真实分区只读 backing；运行时生成/已有） |
 | `deepin-qemu.exe` / `launcher.rs` | 旧版无控制台直接启动器（不经过 WebUI，保留兼容） |
 | `start-deepin.ps1` / `tune-qemu.ps1` | 旧版 PowerShell 启动/调优脚本（直连本机路径，保留兼容） |
-| `qmp.js` / `serial-cli.js` / `alpine-run.js` / `alpine-ro.js` / `serve-once.js` | 维护/调试小程序（需 Node.js） |
-| `boot/`、`iso/` | 旧版直接引导的备份内核与离线 Alpine 维护环境（可选） |
+| `qmp.js` / `serial-cli.js` | 维护/调试小程序（需 Node.js） |
 | `webui.conf`、`logs/` | 运行时配置与日志 |
 
 ## WebUI API（本地 127.0.0.1）
@@ -93,4 +92,4 @@ rustc -O -o deepin-qemu.exe  launcher.rs      # 旧版直接启动器（保留�
 
 ## 旧版 CLI 启动（保留）
 - `deepin-qemu.exe` + `start-deepin.ps1`：不打开 WebUI 直接启动（当前按本机路径配置，通用请用 `deepin-webui.exe`）。
-- 仓库不包含 `overlay*.qcow2`、`boot/`、`boot-cache/`、`iso/`、`logs/`、编译产物 `.exe`（见 `.gitignore`）。
+- 仓库不包含 `overlay*.qcow2`、`boot-cache/`、`logs/`、`webui.conf`、编译产物 `.exe`（见 `.gitignore`）。
