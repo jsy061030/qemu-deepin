@@ -1,0 +1,19 @@
+# VM disk overlay (contains local state and is multi-GB)
+overlay.qcow2
+overlay*.qcow2
+
+# Extracted guest kernel / initrd and offline Alpine ISO (large, not redistributable)
+boot/
+iso/
+
+# Runtime output and screenshots
+logs/
+*.log
+s1.txt
+cmds.txt
+extract.tar
+diag.tar
+
+# Build artifacts
+deepin-qemu.exe
+deepin-qemu.pdb
