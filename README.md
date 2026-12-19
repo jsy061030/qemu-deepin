@@ -19,7 +19,7 @@
 | 分辨率 | 1440×900；SDL 用 `SDL_WINDOWS_DPI_AWARENESS=permonitorv2` 做 1:1 像素 |
 | 网络 | QEMU user NAT（`virtio-net-pci`） |
 | 磁盘 | `overlay.qcow2`（qcow2，backing = `\\.\Harddisk0Partition5`，`cache=unsafe`） |
-| 引导 | 直接 `-kernel`/`-initrd`（从分区 `/boot` 提取的 6.18.63），内核参数含 `ostree=auto` |
+| 引导 | `deepin-boot.exe` 只读解析真实分区 ext4，按 `/boot/grub/grub.cfg` 第一个 Deepin 启动项把 kernel/initrd 提取到 `boot-cache/`；失败时回退到 `boot/` 旧副本。QEMU 仍用 `-kernel`/`-initrd` 直接引导（参数含 `ostree=auto`） |
 | 主机调优 | 启动后自动禁用 QEMU 的 Windows EcoQoS 节流、进程优先级提到 AboveNormal |
 | 登录 | VM 内已配置 `jssys` 自动登录（仅 overlay 内） |
 
@@ -37,7 +37,9 @@
 ## 目录里的主要文件
 
 - `overlay.qcow2` — VM 的可写层（所有改动在这里；真实分区只读）
-- `boot/vmlinuz-6.18.63-...`、`boot/initrd.img-6.18.63-...` — 从 Deepin `/boot` 提取的引导文件
+- `deepin-boot.exe` / `boot-extract.rs` — 只读 ext4 解析器：启动时自动从真实分区读取 grub 默认项并同步 `boot-cache/`（内核升级后自动跟随）
+- `boot-cache/` — 自动提取的 kernel/initrd 缓存（运行时生成，带 `.meta` 校验）
+- `boot/vmlinuz-6.18.63-...`、`boot/initrd.img-6.18.63-...` — 旧的引导文件备份（自动提取失败时的回退）
 - `deepin-qemu.exe` / `launcher.rs` — 无控制台窗口的启动器（快捷方式直接指向它）
 - `start-deepin.ps1` — 启动脚本（由启动器调用；QEMU 使用 `qemu-system-x86_64w.exe` 窗口版，不出现控制台）
 - `tune-qemu.ps1` — 对运行中的 QEMU 应用 EcoQoS/优先级调优
@@ -57,18 +59,19 @@
 由于体积和版权原因，GitHub 仓库只包含脚本与文档；以下文件需要在本机生成，不上传：
 
 - `overlay.qcow2` — 本机 VM 的可写层（含个人数据、数 GB）
-- `boot/vmlinuz-6.18.63-*`、`boot/initrd.img-6.18.63-*` — 从本机 Deepin 分区 `/boot` 提取
+- `boot/`、`boot-cache/` — 提取/缓存的内核与 initrd（来自本机 Deepin 分区 `/boot`）
 - `iso/alpine-virt-3.25.1-x86_64.iso`、`boot/vmlinuz-virt`、`boot/initramfs-virt` — 离线维护用 Alpine
 - `logs/` — 运行日志与截图
-- `deepin-qemu.exe` — 由 `launcher.rs` 编译生成
+- `deepin-qemu.exe`、`deepin-boot.exe` — 由 `launcher.rs`、`boot-extract.rs` 编译生成
 
 ## 构建与运行
 
 1. 环境：Windows 11（已启用 Windows Hypervisor Platform / WHPX）、MSYS2 UCRT64 的 QEMU 11.x（`qemu-system-x86_64w.exe` 等）、Node.js（仅维护脚本需要）、Rust（编译启动器）。
 2. `start-deepin.ps1` 顶部的 `$Qemu` 路径按本机 QEMU 安装位置调整；`overlay.qcow2`、`boot/` 按上面的说明准备。
-3. 编译无控制台启动器：
+3. 编译两个 Rust 工具：
    ```powershell
-   rustc -O -o deepin-qemu.exe launcher.rs
+   rustc -O -o deepin-boot.exe boot-extract.rs   # ext4 只读引导提取器
+   rustc -O -o deepin-qemu.exe launcher.rs      # 无控制台启动器
    ```
 4. 创建桌面快捷方式指向 `deepin-qemu.exe`（或者直接运行 `powershell -ExecutionPolicy Bypass -File start-deepin.ps1`，后者会保留一个 PowerShell 窗口）。
 
