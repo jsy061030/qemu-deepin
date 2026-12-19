@@ -469,8 +469,8 @@ fn run() -> R<()> {
     let i_dest = cache_dir.join(&i_name);
 
     if !dry_run {
-        ensure_cached(&mut fs, &k_inode, &k_dest)?;
-        ensure_cached(&mut fs, &i_inode, &i_dest)?;
+        ensure_cached(&mut fs, &k_inode, &k_dest, &partition)?;
+        ensure_cached(&mut fs, &i_inode, &i_dest, &partition)?;
     }
 
     let append = filter_args(&raw_args).join(" ");
@@ -481,9 +481,9 @@ fn run() -> R<()> {
     Ok(())
 }
 
-fn ensure_cached(fs: &mut Ext4, inode: &Inode, dest: &Path) -> R<()> {
+fn ensure_cached(fs: &mut Ext4, inode: &Inode, dest: &Path, partition: &str) -> R<()> {
     let mut meta_os = dest.as_os_str().to_os_string(); meta_os.push(".meta"); let meta_path = PathBuf::from(meta_os);
-    let expected_meta = format!("{} {} {} {}", inode.ino, inode.size, inode.mtime, inode.ctime);
+    let expected_meta = format!("{} {} {} {} {}", partition, inode.ino, inode.size, inode.mtime, inode.ctime);
     if dest.exists() {
         let ok_size = fs::metadata(dest).map(|m| m.len() == inode.size).unwrap_or(false);
         let ok_meta = fs::read_to_string(&meta_path).map(|s| s.trim().to_string() == expected_meta).unwrap_or(false);
@@ -496,5 +496,6 @@ fn ensure_cached(fs: &mut Ext4, inode: &Inode, dest: &Path) -> R<()> {
     let _ = inode.blocks_lo;
     Ok(())
 }
+
 
 
