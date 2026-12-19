@@ -4,6 +4,7 @@ overlay*.qcow2
 
 # Extracted guest kernel / initrd and offline Alpine ISO (large, not redistributable)
 boot/
+boot-cache/
 iso/
 
 # Runtime output and screenshots
@@ -17,3 +18,6 @@ diag.tar
 # Build artifacts
 deepin-qemu.exe
 deepin-qemu.pdb
+deepin-boot.exe
+deepin-boot.pdb
+*.tmp-extract
