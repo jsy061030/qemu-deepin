@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deepin 25 · QEMU WebUI</title>
+<title>Linux · QEMU WebUI</title>
 <style>
   :root{
     --bg:#0d1117; --bg2:#131a24; --card:#161e2b; --card2:#1a2434;
@@ -81,8 +81,8 @@
   <header>
     <div class="logo">D</div>
     <div>
-      <h1>Deepin 25 · QEMU WebUI</h1>
-      <div class="sub">在 Windows 上以 QEMU + WHPX 启动已安装在真实分区的 Linux（真实分区只读，改动写入 qcow2 overlay）</div>
+      <h1>Linux · QEMU WebUI</h1>
+      <div class="sub">在 Windows 上以 QEMU + WHPX 启动已安装在真实分区的 Linux（Deepin 25 已验证；真实分区只读，改动写入 qcow2 overlay）</div>
     </div>
     <div class="spacer"></div>
     <div id="pill" class="pill"><span class="dot"></span><span id="pillText">已停止</span></div>
@@ -165,7 +165,7 @@
     </div>
   </div>
 
-  <div class="foot">Deepin 25 QEMU WebUI · 真实分区只读 backing + qcow2 overlay · 所有改动只在 overlay 中，物理机仍可从 UEFI 正常启动原系统</div>
+  <div class="foot">Linux on QEMU WebUI · 真实分区只读 backing + qcow2 overlay · 所有改动只在 overlay 中，物理机仍可从 UEFI 正常启动原系统</div>
 </div>
 <div id="flash" class="flash"></div>
 
@@ -359,3 +359,4 @@ $('tabBoot').onclick = () => { $('tabBoot').classList.add('active'); $('tabTerm'
 </script>
 </body>
 </html>
+
