@@ -1,4 +1,4 @@
-// Deepin 25 QEMU WebUI: local web control panel + Windows system tray icon.
+// Linux QEMU WebUI: local web control panel + Windows system tray icon.
 // Single-file Rust (std only) Windows GUI app: serves an embedded web UI on 127.0.0.1,
 // lists physical partitions, starts/stops the QEMU VM using a selectable Linux partition
 // (read-only backing) + qcow2 overlay, and extracts kernel/initrd through deepin-boot.exe.
@@ -359,7 +359,7 @@ fn load_config(dir: &Path) -> Config {
 }
 fn save_config(dir: &Path, c: &Config) -> Result<(), String> {
     let txt = format!(
-        "# Deepin 25 QEMU WebUI settings\npartition={}\nqemu={}\nmemory={}\nvcpus={}\ndisplay={}\nwidth={}\nheight={}\noverlay={}\n",
+        "# Linux QEMU WebUI settings\npartition={}\nqemu={}\nmemory={}\nvcpus={}\ndisplay={}\nwidth={}\nheight={}\noverlay={}\n",
         c.partition, c.qemu, c.memory, c.vcpus, c.display, c.width, c.height, c.overlay
     );
     fs::write(conf_path(dir), txt).map_err(|e| format!("写入配置失败: {}", e))
@@ -929,7 +929,7 @@ unsafe fn add_tray_icon(hwnd: *mut c_void) -> bool {
         sz_info_title: [0; 64], dw_info_flags: 0, guid_item: GUID { data1: 0, data2: 0, data3: 0, data4: [0; 8] },
         h_balloon_icon: std::ptr::null_mut(),
     });
-    let tip = wide("Deepin 25 · QEMU WebUI");
+    let tip = wide("Linux · QEMU WebUI");
     for (i, ch) in tip.iter().take(127).enumerate() { nid.sz_tip[i] = *ch; }
     let ok = Shell_NotifyIconW(NIM_ADD, &*nid) != 0;
     let ptr = Box::into_raw(nid);
@@ -976,7 +976,7 @@ unsafe fn show_menu(hwnd: *mut c_void) {
             thread::spawn(move || {
                 let cfg = load_config(&exe_dir());
                 match start_vm(&exe_dir(), &cfg) {
-                    Ok(_) => unsafe { tray_balloon("Deepin 25 (QEMU)", "虚拟机已启动") },
+                    Ok(_) => unsafe { tray_balloon("Linux (QEMU)", "虚拟机已启动") },
                     Err(e) => unsafe { tray_balloon("启动失败", &e) },
                 }
             });
@@ -984,7 +984,7 @@ unsafe fn show_menu(hwnd: *mut c_void) {
         3 => {
             thread::spawn(move || {
                 match stop_vm(&exe_dir()) {
-                    Ok(_) => unsafe { tray_balloon("Deepin 25 (QEMU)", "虚拟机已停止") },
+                    Ok(_) => unsafe { tray_balloon("Linux (QEMU)", "虚拟机已停止") },
                     Err(e) => unsafe { tray_balloon("停止失败", &e) },
                 }
             });
@@ -1024,8 +1024,8 @@ unsafe extern "system" fn wnd_proc(hwnd: *mut c_void, msg: u32, wp: usize, lp: i
 fn run_tray() {
     unsafe {
         let hinst = GetModuleHandleW(std::ptr::null());
-        let class = wide("DeepinQemuWebUITray");
-        let title = wide("Deepin 25 QEMU WebUI");
+        let class = wide("LinuxQemuWebUITray");
+        let title = wide("Linux QEMU WebUI");
         let wc = WNDCLASSW {
             style: 0,
             lpfn_wnd_proc: wnd_proc,
@@ -1044,7 +1044,7 @@ fn run_tray() {
         let tc = wide("TaskbarCreated");
         TASKBAR_CREATED = RegisterWindowMessageW(tc.as_ptr());
         add_tray_icon(hwnd);
-        tray_balloon("Deepin 25 · QEMU", "WebUI 已在托盘运行，点击图标打开界面");
+        tray_balloon("Linux · QEMU", "WebUI 已在托盘运行，点击图标打开界面");
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
             TranslateMessage(&msg);
@@ -1073,7 +1073,7 @@ fn main() {
     for p in BASE_PORT..BASE_PORT + 20 {
         if let Ok(l) = TcpListener::bind(("127.0.0.1", p)) { listener = Some(l); port = p; break; }
     }
-    let listener = match listener { Some(l) => l, None => { unsafe { let t = wide("无法绑定本地端口 17890-17909"); let c = wide("Deepin 25 QEMU WebUI"); MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), 0x10); } return; } };
+    let listener = match listener { Some(l) => l, None => { unsafe { let t = wide("无法绑定本地端口 17890-17909"); let c = wide("Linux QEMU WebUI"); MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), 0x10); } return; } };
     SERVER_PORT.store(port, Ordering::Relaxed);
     // Start first-run defaults: pick a Linux partition candidate if config has none.
     let mut cfg = load_config(&dir);
@@ -1109,6 +1109,7 @@ fn main() {
     // Tray icon + message loop blocks the main thread.
     run_tray();
 }
+
 
 
 
