@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 
 $Dir     = $PSScriptRoot
 $Qemu    = 'C:\Binaries\msys2\ucrt64\bin\qemu-system-x86_64w.exe'
-$Kernel  = Join-Path $Dir 'boot\vmlinuz-6.18.63-amd64-desktop-rolling'
-$Initrd  = Join-Path $Dir 'boot\initrd.img-6.18.63-amd64-desktop-rolling'
+$Kernel  = Join-Path $Dir 'boot-cache\vmlinuz-6.18.63-amd64-desktop-rolling'
+$Initrd  = Join-Path $Dir 'boot-cache\initrd.img-6.18.63-amd64-desktop-rolling'
 $Overlay = Join-Path $Dir 'overlay.qcow2'
 $LogDir  = Join-Path $Dir 'logs'
 
@@ -64,8 +64,8 @@ public static class QemuFg {
     # Default boot target (fallback): files extracted earlier. Prefer the on-the-fly ext4 extractor
     # (deepin-boot.exe), which reads the current default entry from /boot/grub/grub.cfg and caches
     # the matching kernel/initrd under boot-cache/, so Deepin kernel updates are picked up automatically.
-    $bootKernel = "$dF/boot/vmlinuz-6.18.63-amd64-desktop-rolling"
-    $bootInitrd = "$dF/boot/initrd.img-6.18.63-amd64-desktop-rolling"
+    $bootKernel = "$dF/boot-cache/vmlinuz-6.18.63-amd64-desktop-rolling"
+    $bootInitrd = "$dF/boot-cache/initrd.img-6.18.63-amd64-desktop-rolling"
     $append = 'root=UUID=0b3a1219-8e8e-437d-b941-9be24b01450d ostree=auto locales=zh_CN.UTF-8 rng_core.default_quality=1000 efi-pstore.pstore_disable=N loglevel=4 console=ttyS0,115200'
     $bootSource = 'fallback'
 
@@ -134,3 +134,4 @@ public static class QemuFg {
     Show-Error $_.Exception.Message
     exit 1
 }
+
