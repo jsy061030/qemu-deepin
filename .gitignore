@@ -20,4 +20,7 @@ deepin-qemu.exe
 deepin-qemu.pdb
 deepin-boot.exe
 deepin-boot.pdb
+deepin-webui.exe
+deepin-webui.pdb
+webui.conf
 *.tmp-extract
