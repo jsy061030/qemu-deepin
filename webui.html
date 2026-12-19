@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepin 25 · QEMU WebUI</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#131a24; --card:#161e2b; --card2:#1a2434;
+    --line:#263243; --text:#e6edf3; --muted:#8b98a9; --accent:#7c9cff; --accent2:#38d3c4;
+    --ok:#3fb950; --warn:#d29922; --err:#f85149; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(124,156,255,.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(56,211,196,.10), transparent 60%),
+    var(--bg); color:var(--text); font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; font-size:14px; min-height:100vh;}
+  a{color:var(--accent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:26px 22px 45px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:#0b1020;box-shadow:0 8px 24px rgba(124,156,255,.28)}
+  h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12px;margin-top:3px}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(22,30,43,.8);padding:7px 13px;border-radius:999px;font-size:12.5px;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#5b6575;box-shadow:0 0 0 3px rgba(91,101,117,.18)}
+  .pill.running{color:#b6f0c2;border-color:rgba(63,185,80,.45)} .pill.running .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,80,.2);animation:pulse 1.8s infinite}
+  .pill.starting{color:#f3d58a;border-color:rgba(210,153,34,.45)} .pill.starting .dot{background:var(--warn)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .grid{display:grid;grid-template-columns:1.12fr .88fr;gap:16px}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,rgba(26,36,52,.92),rgba(22,30,43,.92));border:1px solid var(--line);border-radius:var(--radius);padding:17px 18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .card h2{font-size:14px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;gap:8px;letter-spacing:.3px}
+  .num{display:inline-flex;width:22px;height:22px;border-radius:7px;background:rgba(124,156,255,.16);color:var(--accent);align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--card2);color:var(--text);padding:9px 16px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{border-color:#3d4d66;background:#1f2b3f}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:linear-gradient(135deg,#6c8cff,#4f6ef0);border-color:transparent;color:white;box-shadow:0 6px 18px rgba(79,110,240,.3)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{border-color:rgba(248,81,73,.4);color:#ffb4af;background:rgba(248,81,73,.08)}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:6px 11px;font-size:12px;border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--muted);font-weight:500;text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);font-size:12px}
+  td{padding:8px 8px;border-bottom:1px solid rgba(38,50,67,.6);vertical-align:middle}
+  tr.part{cursor:pointer} tr.part:hover td{background:rgba(124,156,255,.05)}
+  tr.part.sel td{background:rgba(124,156,255,.12)}
+  tr.linux td:first-child{box-shadow:inset 3px 0 0 var(--accent2)}
+  .tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;border:1px solid var(--line);color:var(--muted);background:rgba(13,17,23,.45);white-space:nowrap}
+  .tag.linux{color:#9ff1e8;border-color:rgba(56,211,196,.45);background:rgba(56,211,196,.08)}
+  .tag.bad{color:#ffb4af;border-color:rgba(248,81,73,.35)}
+  .hint{color:var(--muted);font-size:12px;line-height:1.6;margin:8px 0 0}
+  .field{margin-bottom:11px} .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input[type=text],input[type=number],select{width:100%;background:#0e141d;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font-size:13px;outline:none;font-family:inherit}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,156,255,.14)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .logbox{background:#0a0f16;border:1px solid var(--line);border-radius:10px;padding:11px 12px;height:290px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#b9c7d8;line-height:1.45}
+  .termout{background:#070b11;color:#c9d6e6;border-color:#1f2b3c;cursor:text;height:300px}
+  .tabs{display:inline-flex;gap:4px;background:#0e141d;border:1px solid var(--line);border-radius:8px;padding:2px}
+  .tab{border:0;background:transparent;color:var(--muted);font-size:11.5px;padding:4px 9px;border-radius:6px;cursor:pointer;font-family:inherit}
+  .tab.active{background:#243149;color:#dce7f7}
+  .terminput{display:flex;align-items:center;gap:6px;margin-top:8px;background:#0b1119;border:1px solid var(--line);border-radius:9px;padding:5px 8px}
+  .terminput:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,156,255,.12)}
+  .terminput .prompt{color:var(--accent2);font-family:Consolas,monospace;font-weight:700;padding-left:3px}
+  .terminput input{flex:1;background:transparent;border:0;box-shadow:none!important;padding:6px 4px;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;color:#dbe7f5;outline:none}
+  .terminput input::placeholder{color:#566579}
+  .kv{display:grid;grid-template-columns:96px 1fr;gap:5px 10px;font-size:12.5px;margin-bottom:10px}
+  .kv .k{color:var(--muted)} .kv .v{word-break:break-all}
+  .flash{position:fixed;right:22px;bottom:22px;max-width:420px;background:#1b2637;border:1px solid var(--line);border-left:4px solid var(--accent);padding:11px 14px;border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.4);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:99;white-space:pre-wrap;line-height:1.5;font-size:13px}
+  .flash.show{opacity:1;transform:none} .flash.err{border-left-color:var(--err)} .flash.ok{border-left-color:var(--ok)}
+  .scroll{max-height:252px;overflow:auto;border-radius:8px}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:16px;text-align:center;line-height:1.7}
+  ::-webkit-scrollbar{width:9px;height:9px} ::-webkit-scrollbar-thumb{background:#2a374a;border-radius:9px} ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">D</div>
+    <div>
+      <h1>Deepin 25 · QEMU WebUI</h1>
+      <div class="sub">在 Windows 上以 QEMU + WHPX 启动已安装在真实分区的 Linux（真实分区只读，改动写入 qcow2 overlay）</div>
+    </div>
+    <div class="spacer"></div>
+    <div id="pill" class="pill"><span class="dot"></span><span id="pillText">已停止</span></div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2><span class="num">1</span>选择 Linux 分区 <span class="spacer"></span><button id="btnRefresh" class="btn small ghost">刷新分区</button></h2>
+        <div class="scroll"><table>
+          <thead><tr><th>选</th><th>磁盘</th><th>分区</th><th>大小</th><th>类型</th><th>盘符</th><th>说明</th></tr></thead>
+          <tbody id="partBody"><tr><td colspan="7" class="hint">正在读取分区…</td></tr></tbody>
+        </table></div>
+        <div class="hint">只把选中的分区作为只读底层交给虚拟机；不会挂载或修改真实分区（无需 Windows ext4 驱动）。系统盘/EFI 分区不建议选择。</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">2</span>虚拟机设置</h2>
+        <div class="field">
+          <label>QEMU 路径（qemu-system-x86_64w.exe，留空自动检测）</label>
+          <input id="qemu" type="text" placeholder="自动检测 C:\Program Files\qemu\... 或 MSYS2" spellcheck="false">
+        </div>
+        <div class="three">
+          <div class="field"><label>内存 (MB)</label><input id="memory" type="number" min="2048" step="512" value="8192"></div>
+          <div class="field"><label>vCPU</label><input id="vcpus" type="number" min="1" max="32" value="8"></div>
+          <div class="field"><label>显示后端</label><select id="display"><option value="sdl">SDL（推荐，低延迟）</option><option value="gtk">GTK</option></select></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>分辨率宽</label><input id="width" type="number" min="640" step="16" value="1440"></div>
+          <div class="field"><label>分辨率高</label><input id="height" type="number" min="480" step="16" value="900"></div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button id="btnSave" class="btn">保存设置</button>
+          <span class="hint" id="saveHint" style="margin:0"></span>
+        </div>
+        <div class="hint">启动时会自动用内置 ext4 解析器读取真实分区的 <span class="mono">/boot/grub/grub.cfg</span> 并提取最新内核/initrd；覆盖层 <span class="mono" id="overlayText">—</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2><span class="num">3</span>运行控制</h2>
+        <div class="row" style="margin-bottom:14px">
+          <button id="btnStart" class="btn primary">▶ 启动虚拟机</button>
+          <button id="btnStop" class="btn danger">■ 停止</button>
+        </div>
+        <div class="kv">
+          <div class="k">状态</div><div class="v" id="stState">—</div>
+          <div class="k">PID</div><div class="v mono" id="stPid">—</div>
+          <div class="k">内核</div><div class="v mono" id="stKernel">—</div>
+          <div class="k">启动时间</div><div class="v" id="stStarted">—</div>
+          <div class="k">覆盖层</div><div class="v mono" id="stOverlay">—</div>
+          <div class="k">QEMU</div><div class="v mono" id="stQemu">—</div>
+        </div>
+        <div class="hint">提示：双击桌面快捷方式会把 WebUI 驻留到系统托盘；关闭页面后点托盘图标即可再次打开。</div>
+      </div>
+
+      <div class="card">
+        <h2>串口终端 / 启动日志 <span class="spacer"></span>
+          <span class="tabs">
+            <button id="tabTerm" class="tab active">root shell · ttyS1</button>
+            <button id="tabBoot" class="tab">启动日志</button>
+          </span>
+        </h2>
+        <div id="paneTerm">
+          <div id="termOut" class="logbox mono termout">（虚拟机未运行，启动后这里会连接 ttyS1 root shell）</div>
+          <div class="terminput">
+            <span class="prompt">$</span>
+            <input id="termIn" type="text" placeholder="输入命令后回车（↑↓ 历史；如 id、ls /boot、ip a、systemctl status lightdm）" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button id="btnSend" class="btn small">发送</button>
+            <button id="btnCtrlC" class="btn small ghost" title="发送 Ctrl+C">Ctrl+C</button>
+            <button id="btnClearTerm" class="btn small ghost" title="清空当前屏幕">清屏</button>
+          </div>
+        </div>
+        <div id="paneBoot" style="display:none">
+          <div id="bootLog" class="logbox mono">（暂无日志）</div>
+        </div>
+        <div class="hint">终端直接连到 guest 的 ttyS1 root shell（QEMU 串口 5517），命令会实时在虚拟机内执行；启动日志来自 ttyS0。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Deepin 25 QEMU WebUI · 真实分区只读 backing + qcow2 overlay · 所有改动只在 overlay 中，物理机仍可从 UEFI 正常启动原系统</div>
+</div>
+<div id="flash" class="flash"></div>
+
+<script>
+let state = null, parts = [], selectedPartition = "";
+const $ = id => document.getElementById(id);
+let flashTimer = null;
+function flash(msg, kind){
+  const el = $('flash'); el.textContent = msg; el.className = 'flash show ' + (kind || '');
+  clearTimeout(flashTimer); flashTimer = setTimeout(()=>{ el.className = 'flash'; }, 4500);
+}
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch { throw new Error(text.slice(0,300)); }
+  return j;
+}
+const isLinuxGpt = g => (g || '').toLowerCase() === '{0fc63daf-8483-4772-8e79-3d69d8477de4}';
+
+function renderParts(){
+  const tb = $('partBody');
+  if (!parts.length) { tb.innerHTML = '<tr><td colspan="7" class="hint">未检测到分区</td></tr>'; return; }
+  tb.innerHTML = '';
+  parts.forEach(p => {
+    const linux = isLinuxGpt(p.gpt);
+    const bad = p.boot || p.system || /efi|system|recovery|msr|reserved/i.test(p.type || '');
+    const tr = document.createElement('tr');
+    tr.className = 'part' + (linux ? ' linux' : '') + (selectedPartition === p.device ? ' sel' : '');
+    tr.innerHTML = `
+      <td><input type="radio" name="part" ${selectedPartition === p.device ? 'checked' : ''}></td>
+      <td>磁盘 ${p.disk}<br><span class="hint" style="margin:0">${escapeHtml(p.disk_name)}</span></td>
+      <td class="mono">#${p.part}</td>
+      <td>${p.size_gb} GB</td>
+      <td>${escapeHtml(p.type || '—')}</td>
+      <td>${p.letter && p.letter.trim() ? escapeHtml(p.letter.trim()) + ':' : '<span class="hint" style="margin:0">无</span>'}</td>
+      <td>${linux ? '<span class="tag linux">Linux 分区候选</span>' : (bad ? '<span class="tag bad">系统/启动</span>' : '<span class="tag">数据分区</span>')}</td>`;
+    tr.onclick = () => { selectedPartition = p.device; renderParts(); };
+    tb.appendChild(tr);
+  });
+}
+function escapeHtml(s){ return (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function fillForm(){
+  if (!state) return;
+  $('qemu').value = state.qemu || '';
+  $('memory').value = state.memory || 8192;
+  $('vcpus').value = state.vcpus || 8;
+  $('display').value = state.display || 'sdl';
+  $('width').value = state.width || 1440;
+  $('height').value = state.height || 900;
+  selectedPartition = state.partition || selectedPartition;
+  renderParts();
+}
+function formData(){
+  return new URLSearchParams({
+    partition: selectedPartition || '',
+    qemu: $('qemu').value.trim(),
+    memory: $('memory').value,
+    vcpus: $('vcpus').value,
+    display: $('display').value,
+    width: $('width').value,
+    height: $('height').value
+  });
+}
+function applyState(s){
+  state = s;
+  if (s.partition && !selectedPartition) selectedPartition = s.partition;
+  const running = s.vm_running, starting = s.vm_starting;
+  const pill = $('pill');
+  pill.className = 'pill' + (running ? ' running' : (starting ? ' starting' : ''));
+  $('pillText').textContent = running ? '运行中' : (starting ? '启动中…' : '已停止');
+  $('stState').textContent = s.vm_running ? '运行中' : (s.vm_starting ? '启动中（等待固件/内核）' : '已停止');
+  $('stPid').textContent = s.pid ? s.pid : '—';
+  $('stKernel').textContent = s.kernel ? (s.kernel.split('\\').pop().split('/').pop()) : '—';
+  $('stStarted').textContent = s.started_at || '—';
+  $('stOverlay').textContent = (s.overlay || '—') + (s.overlay_exists ? '（已存在）' : '（首次启动自动创建）');
+  $('overlayText').textContent = (s.overlay || '—');
+  $('stQemu').textContent = s.qemu_found ? s.qemu : (s.qemu ? '未找到：' + s.qemu : '未检测到，请填写路径');
+  $('btnStart').disabled = running || starting;
+  $('btnStop').disabled = !(running || starting);
+  const bl = $('bootLog');
+  const bAtBottom = bl.scrollTop + bl.clientHeight >= bl.scrollHeight - 30;
+  bl.textContent = s.log_tail && s.log_tail.trim() ? s.log_tail : '（暂无日志）';
+  if (bAtBottom) bl.scrollTop = bl.scrollHeight;
+  const termInput = $('termIn');
+  const canType = !!(running || starting);
+  $('btnSend').disabled = !canType; $('btnCtrlC').disabled = !canType;
+  termInput.disabled = !canType;
+  if (!termOutHasData) {
+    $('termOut').textContent = canType ? '' : '（虚拟机未运行，启动后这里会连接 ttyS1 root shell）';
+  } else if (!running && !starting) {
+    // keep last screen visible after stop
+  }
+  const stEl = $('stState'); stEl.style.color = running ? 'var(--ok)' : (starting ? 'var(--warn)' : 'var(--muted)');
+}
+async function loadState(){
+  try { const s = await api('/api/state'); if (!selectedPartition && s.partition) selectedPartition = s.partition; applyState(s); }
+  catch(e){ $('pillText').textContent = '连接断开'; }
+}
+async function loadParts(){
+  try {
+    const r = await api('/api/partitions');
+    parts = r.partitions || [];
+    if (r.selected) selectedPartition = r.selected;
+    renderParts();
+  } catch(e){ $('partBody').innerHTML = '<tr><td colspan="7" class="hint">读取分区失败：' + escapeHtml(e.message) + '</td></tr>'; }
+}
+async function saveConfig(showMsg){
+  const r = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body: formData().toString()});
+  if (r.ok) { if (showMsg) flash('设置已保存', 'ok'); await loadState(); }
+  else flash('保存失败：' + (r.error || '未知错误'), 'err');
+  return r.ok;
+}
+$('btnSave').onclick = () => saveConfig(true);
+$('btnRefresh').onclick = async () => { await loadParts(); flash('分区列表已刷新', 'ok'); };
+$('btnStart').onclick = async () => {
+  $('btnStart').disabled = true;
+  try {
+    const body = formData().toString();
+    const r = await api('/api/start', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body});
+    if (r.ok) { flash('已发送启动指令，正在启动…', 'ok'); applyState({...(state||{}), vm_starting:true}); }
+    else flash('启动失败：' + (r.error || '未知错误'), 'err');
+  } catch(e){ flash('启动失败：' + e.message, 'err'); }
+  await loadState();
+};
+$('btnStop').onclick = async () => {
+  try {
+    const r = await api('/api/stop', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:''});
+    if (r.ok) flash('已发送停止指令', 'ok'); else flash('停止失败：' + (r.error||'未知错误'), 'err');
+  } catch(e){ flash('停止失败：' + e.message, 'err'); }
+  await loadState();
+};
+// ---------------- serial terminal (ttyS1 root shell) ----------------
+let termCursor = 0, termText = '', termOutHasData = false, termPolling = false;
+let cmdHistory = [], histIdx = -1;
+function termAppend(s) {
+  termOutHasData = true;
+  termText += s;
+  if (termText.length > 200000) termText = termText.slice(termText.length - 200000);
+  const out = $('termOut');
+  const atBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 40;
+  out.textContent = termText;
+  if (atBottom) out.scrollTop = out.scrollHeight;
+}
+async function pollTerm() {
+  if (termPolling) return; termPolling = true;
+  try {
+    const j = await api('/api/term?after=' + termCursor);
+    if (typeof j.next === 'number') {
+      if (j.next < termCursor) { termCursor = 0; termText = ''; termOutHasData = false; }
+      if (j.data) { termAppend(j.data); }
+      termCursor = j.next;
+    }
+  } catch(e) {}
+  termPolling = false;
+}
+async function sendTerm(text, raw) {
+  const payload = raw ? text : (text + '\n');
+  try {
+    const r = await api('/api/term/input', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data=' + encodeURIComponent(payload)});
+    if (!r.ok) flash(r.error || '发送失败', 'err');
+  } catch(e){ flash('串口发送失败：' + e.message, 'err'); }
+  $('termIn').focus();
+}
+function submitTermLine(){
+  const inp = $('termIn');
+  const v = inp.value;
+  if (!v.trim()) { sendTerm('', false); inp.value=''; return; }
+  cmdHistory.push(v); histIdx = cmdHistory.length;
+  sendTerm(v, false);
+  inp.value = '';
+}
+$('btnSend').onclick = submitTermLine;
+$('termIn').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); submitTermLine(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); if (histIdx > 0) { histIdx--; $('termIn').value = cmdHistory[histIdx]; } }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); if (histIdx < cmdHistory.length - 1) { histIdx++; $('termIn').value = cmdHistory[histIdx]; } else { histIdx = cmdHistory.length; $('termIn').value = ''; } }
+});
+$('btnCtrlC').onclick = () => sendTerm('\x03', true);
+$('btnClearTerm').onclick = () => { termText = ''; termOutHasData = false; $('termOut').textContent = (state && (state.vm_running || state.vm_starting)) ? '' : '（虚拟机未运行，启动后这里会连接 ttyS1 root shell）'; $('termIn').focus(); };
+$('termOut').onclick = () => { if (!$('termIn').disabled) $('termIn').focus(); };
+$('tabTerm').onclick = () => { $('tabTerm').classList.add('active'); $('tabBoot').classList.remove('active'); $('paneTerm').style.display=''; $('paneBoot').style.display='none'; };
+$('tabBoot').onclick = () => { $('tabBoot').classList.add('active'); $('tabTerm').classList.remove('active'); $('paneBoot').style.display=''; $('paneTerm').style.display='none'; };
+
+(async () => {
+  await loadState(); fillForm(); await loadParts(); fillForm();
+  setInterval(loadState, 2000);
+  setInterval(pollTerm, 350);
+  pollTerm();
+})();
+</script>
+</body>
+</html>
